@@ -71,8 +71,9 @@ class CacheService
      */
     public static function clearProductCaches($productId = null)
     {
-        // Clear max product price cache (used in multiple places)
+        // Clear max product price and brand filter caches
         Cache::forget('max_product_price');
+        Cache::forget('active_brands_with_counts');
         
         // Clear product list caches using pattern matching
         $patterns = [

@@ -94,16 +94,18 @@ class ApiController extends Controller
             }
             
             // Filter products based on ecommerce fulfillment settings
-            $generalSetting = \App\Models\GeneralSetting::first();
+            $generalSetting = Cache::remember('general_settings', 3600, function () {
+                return \App\Models\GeneralSetting::first();
+            });
             if ($generalSetting && $generalSetting->ecommerce_source_type && $generalSetting->ecommerce_source_id) {
                 $sourceType = $generalSetting->ecommerce_source_type;
                 $sourceId = $generalSetting->ecommerce_source_id;
-                
+
+                if ($products instanceof \Illuminate\Database\Eloquent\Collection) {
+                    $products->loadMissing(['branchStock', 'warehouseStock', 'variations.stocks']);
+                }
+
                 $products = $products->filter(function($product) use ($sourceType, $sourceId) {
-                    // Load relationships if not already loaded
-                    if (!$product->relationLoaded('branchStock')) {
-                        $product->load('branchStock', 'warehouseStock', 'variations.stocks');
-                    }
                     
                     if ($sourceType === 'branch') {
                         // Check both main stock table and variation stocks (consistency with query-level filtering)

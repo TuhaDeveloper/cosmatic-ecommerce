@@ -78,10 +78,13 @@ class BannerController extends Controller
 
         // Handle image upload
         if ($request->hasFile('image')) {
-            $image = $request->file('image');
-            $imageName = time() . '_' . Str::random(8) . '_' . $image->getClientOriginalName();
-            $image->move(public_path('uploads/banners'), $imageName);
-            $validated['image'] = 'uploads/banners/' . $imageName;
+            $validated['image'] = \App\Services\ImageService::compressAndSave(
+                $request->file('image'),
+                'uploads/banners',
+                maxWidth: 1920,
+                maxHeight: 1200,
+                quality: 82
+            );
         }
 
         // Normalize date-times: treat input as business timezone and store as UTC
@@ -154,10 +157,13 @@ class BannerController extends Controller
                     @unlink($oldPath);
                 }
             }
-            $image = $request->file('image');
-            $imageName = time() . '_' . Str::random(8) . '_' . $image->getClientOriginalName();
-            $image->move(public_path('uploads/banners'), $imageName);
-            $validated['image'] = 'uploads/banners/' . $imageName;
+            $validated['image'] = \App\Services\ImageService::compressAndSave(
+                $request->file('image'),
+                'uploads/banners',
+                maxWidth: 1920,
+                maxHeight: 1200,
+                quality: 82
+            );
         }
         // Normalize date-times: treat input as business timezone and store as UTC
         $inputTimezone = env('APP_INPUT_TZ', config('app.timezone', 'UTC'));

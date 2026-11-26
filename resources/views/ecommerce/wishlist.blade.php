@@ -99,7 +99,7 @@
                                 <span class="text-[10px] text-stone-400 font-medium uppercase tracking-wider block mb-1">
                                     {{ $categoryName }}
                                 </span>
-                                <a href="{{ route('product.details', $product->slug) }}" class="font-serif text-xs sm:text-sm font-bold text-stone-900 hover:text-[#a28e46] uppercase tracking-wider block line-clamp-1 no-underline transition-colors mb-2">
+                                <a href="{{ route('product.details', $product->slug) }}" class="font-sans text-[13px] sm:text-sm font-semibold text-stone-800 hover:text-[#a28e46] tracking-normal block leading-snug line-clamp-2 no-underline transition-colors mb-2">
                                     {{ $product->name }}
                                 </a>
                             </div>

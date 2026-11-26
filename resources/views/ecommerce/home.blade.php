@@ -15,11 +15,13 @@
                                         @if($banner->link_url)
                                             <a href="{{ $banner->link_url }}" class="block w-full">
                                                 <img src="{{ $banner->image_url }}" alt="{{ $banner->title ?? 'Hero Banner' }}"
-                                                    class="w-full h-auto block object-contain">
+                                                    class="w-full h-auto block object-contain"
+                                                    @if($loop->first) fetchpriority="high" decoding="async" @else loading="lazy" decoding="async" @endif>
                                             </a>
                                         @else
                                             <img src="{{ $banner->image_url }}" alt="{{ $banner->title ?? 'Hero Banner' }}"
-                                                class="w-full h-auto block object-contain">
+                                                class="w-full h-auto block object-contain"
+                                                @if($loop->first) fetchpriority="high" decoding="async" @else loading="lazy" decoding="async" @endif>
                                         @endif
                                     </li>
                                 @endforeach
@@ -75,9 +77,17 @@
                             @foreach ($featuredCategories as $category)
                                 <li class="splide__slide">
                                     <a href="{{ route('product.archive') }}?category={{ $category->slug }}"
-                                        class="group block relative h-48 sm:h-60 md:h-72 rounded-sm md:rounded-md overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 no-underline">
-                                        <img src="{{ asset($category->image) }}" alt="{{ $category->name }}"
-                                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                        class="group block relative h-48 sm:h-60 md:h-72 rounded-sm md:rounded-md overflow-hidden bg-[#efe8dc] shadow-xs hover:shadow-xl transition-all duration-300 no-underline">
+                                        @if($category->image)
+                                            <img src="{{ asset($category->image) }}" alt="{{ $category->name }}"
+                                                class="w-full h-full object-cover text-transparent group-hover:scale-105 transition-transform duration-500"
+                                                decoding="async"
+                                                onerror="this.onerror=null; this.src='/static/default-product.jpg';">
+                                        @else
+                                            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#f5efe4] to-[#e6dcc8] text-[#a28e46]/40">
+                                                <i class="fa-solid fa-sparkles text-4xl"></i>
+                                            </div>
+                                        @endif
                                         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
                                         <div class="absolute bottom-0 left-0 right-0 p-2.5 sm:p-4 md:p-5 text-white flex flex-col items-start">
                                             <span class="font-serif font-bold text-xs sm:text-sm md:text-lg uppercase tracking-wider mb-1 line-clamp-1 group-hover:text-[#f3e9cf] transition-colors leading-tight">
@@ -139,12 +149,12 @@
                     @if($b1 && $b1->image_url)
                         <a href="{{ $b1->link_url ?? route('product.archive') }}" class="harosa-banner-box w-full block">
                             <img src="{{ $b1->image_url }}" alt="{{ $b1->title ?? 'Promotion Banner 1' }}"
-                                class="w-full h-auto min-h-[120px] max-h-[220px] object-cover">
+                                class="w-full h-auto min-h-[120px] max-h-[220px] object-cover" loading="lazy" decoding="async">
                         </a>
                     @else
                         <a href="{{ route('product.archive') }}" class="harosa-banner-box w-full block">
                             <img src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80"
-                                alt="Skin & Body Care" class="w-full h-auto min-h-[120px] max-h-[220px] object-cover">
+                                alt="Skin & Body Care" class="w-full h-auto min-h-[120px] max-h-[220px] object-cover" loading="lazy" decoding="async">
                         </a>
                     @endif
                 </div>
@@ -154,12 +164,12 @@
                     @if($b2 && $b2->image_url)
                         <a href="{{ $b2->link_url ?? route('product.archive') }}" class="harosa-banner-box w-full block">
                             <img src="{{ $b2->image_url }}" alt="{{ $b2->title ?? 'Promotion Banner 2' }}"
-                                class="w-full h-auto min-h-[120px] max-h-[220px] object-cover">
+                                class="w-full h-auto min-h-[120px] max-h-[220px] object-cover" loading="lazy" decoding="async">
                         </a>
                     @else
                         <a href="{{ route('product.archive') }}" class="harosa-banner-box w-full block">
                             <img src="https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop&q=80"
-                                alt="Organic Creams" class="w-full h-auto min-h-[120px] max-h-[220px] object-cover">
+                                alt="Organic Creams" class="w-full h-auto min-h-[120px] max-h-[220px] object-cover" loading="lazy" decoding="async">
                         </a>
                     @endif
                 </div>
@@ -349,8 +359,5 @@
             </div>
         </section>
     @endif
-
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed top-6 right-6 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
 
 @endsection

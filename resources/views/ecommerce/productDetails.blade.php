@@ -8,7 +8,21 @@
     $price = (float)$product->price;
     $hasDiscount = $effectivePrice < $price;
     $discountPercent = $price > 0 && $hasDiscount ? round((($price - $effectivePrice) / $price) * 100) : 0;
-    $inStock = $product->has_variations ? ($product->variations->sum(fn($v) => $v->stocks->sum('quantity')) > 0) : ($product->stock > 0 || $product->manage_stock == false);
+
+    $simpleStock = 0;
+    if (!$product->has_variations) {
+        if ($settings && $settings->ecommerce_source_type === 'branch' && $settings->ecommerce_source_id) {
+            $simpleStock = $product->branchStock->where('branch_id', $settings->ecommerce_source_id)->sum('quantity');
+        } elseif ($settings && $settings->ecommerce_source_type === 'warehouse' && $settings->ecommerce_source_id) {
+            $simpleStock = $product->warehouseStock->where('warehouse_id', $settings->ecommerce_source_id)->sum('quantity');
+        } else {
+            $simpleStock = $product->branchStock->sum('quantity') + $product->warehouseStock->sum('quantity');
+        }
+    }
+
+    $inStock = $product->has_variations
+        ? ($product->variations->where('status', 'active')->sum(fn($v) => $v->stocks->sum('quantity')) > 0)
+        : ($simpleStock > 0 || $product->manage_stock == false);
 @endphp
 
 @section('main-section')
@@ -70,8 +84,8 @@
                             <img id="mainProductImg" 
                                  src="{{ asset($product->image) }}" 
                                  alt="{{ $product->name }}" 
-                                 class="w-full h-full object-contain p-2 sm:p-4 transition-transform duration-200 pointer-events-none select-none origin-center"
-                                 loading="eager" 
+                                 class="w-full h-full object-contain text-transparent p-2 sm:p-4 transition-transform duration-200 pointer-events-none select-none origin-center"
+                                 loading="eager" fetchpriority="high" decoding="async"
                                  onerror="this.onerror=null; this.src='/static/default-product.jpg';">
                         </div>
 
@@ -90,7 +104,7 @@
                                 <button type="button" 
                                         class="pd-thumb-btn w-14 h-14 sm:w-20 sm:h-20 flex-shrink-0 bg-stone-50 rounded-md sm:rounded-sm border-2 overflow-hidden transition-all duration-200 p-0.5 sm:p-1 cursor-pointer focus:outline-none {{ $idx === 0 ? 'border-[#a28e46] shadow-xs' : 'border-stone-200 hover:border-stone-300 opacity-70 hover:opacity-100' }}"
                                         onclick="switchMainProductImage('{{ $imgUrl }}', this)">
-                                    <img src="{{ $imgUrl }}" alt="Thumb {{ $idx + 1 }}" class="w-full h-full object-contain">
+                                    <img src="{{ $imgUrl }}" alt="Thumb {{ $idx + 1 }}" class="w-full h-full object-contain" loading="lazy" decoding="async">
                                 </button>
                             @endforeach
                         </div>
@@ -115,7 +129,7 @@
                         </div>
 
                         <!-- Product Title -->
-                        <h1 class="font-serif text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 leading-tight tracking-tight uppercase">
+                        <h1 class="font-serif text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 leading-snug tracking-normal">
                             {{ $product->name }}
                         </h1>
 
@@ -141,7 +155,7 @@
 
                         <!-- Price Showcase -->
                         <div class="flex items-baseline gap-2.5 sm:gap-3.5 py-0.5 flex-wrap">
-                            <span id="pdPriceDisplay" class="font-serif text-2xl sm:text-3xl lg:text-3.5xl font-bold text-[#a28e46] tracking-tight">
+                            <span id="pdPriceDisplay" class="font-sans tabular-nums text-2xl sm:text-3xl font-bold text-[#a28e46] tracking-tight">
                                 ৳ {{ number_format($effectivePrice) }}
                             </span>
                             @if($hasDiscount)
@@ -219,7 +233,8 @@
                             <!-- Button 1: Add to Cart (Solid Gold) -->
                             <button type="button" 
                                     id="pdAddToCartBtn"
-                                    class="w-full bg-[#a28e46] hover:bg-[#8e7b39] text-white font-bold text-xs uppercase tracking-wider py-3 sm:py-3.5 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none active:scale-[0.98] {{ !$inStock ? 'opacity-50 cursor-not-allowed' : '' }}"
+                                    {{ !$inStock ? 'disabled' : '' }}
+                                    class="w-full bg-[#a28e46] hover:bg-[#8e7b39] text-white font-bold text-xs uppercase tracking-wider py-3 sm:py-3.5 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none active:scale-[0.98] {{ !$inStock ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}"
                                     onclick="executeAddToCart(false)">
                                 <i class="fa-solid fa-bag-shopping text-xs"></i>
                                 <span>ADD TO BAG</span>
@@ -228,7 +243,8 @@
                             <!-- Button 2: Buy Now (Instant Checkout) -->
                             <button type="button" 
                                     id="pdBuyNowBtn"
-                                    class="w-full bg-[#222222] hover:bg-black text-white font-bold text-xs uppercase tracking-wider py-3 sm:py-3.5 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none active:scale-[0.98] {{ !$inStock ? 'opacity-50 cursor-not-allowed' : '' }}"
+                                    {{ !$inStock ? 'disabled' : '' }}
+                                    class="w-full bg-[#222222] hover:bg-black text-white font-bold text-xs uppercase tracking-wider py-3 sm:py-3.5 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none active:scale-[0.98] {{ !$inStock ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}"
                                     onclick="executeAddToCart(true)">
                                 <i class="fa-solid fa-bolt text-xs text-[#a28e46]"></i>
                                 <span>BUY IT NOW</span>
@@ -518,7 +534,7 @@
                                         </span>
 
                                         <!-- Product Name -->
-                                        <a href="/product/{{ $rel->slug }}" class="font-serif text-xs sm:text-sm font-bold text-gray-900 hover:text-[#a28e46] uppercase tracking-wider text-center block leading-tight line-clamp-1 no-underline transition-colors mb-1.5 w-full" title="{{ $rel->name }}">
+                                        <a href="/product/{{ $rel->slug }}" class="font-sans text-[13px] sm:text-sm font-semibold text-stone-800 hover:text-[#a28e46] tracking-normal text-center block leading-snug line-clamp-2 no-underline transition-colors mb-1.5 w-full min-h-[2.4rem]" title="{{ $rel->name }}">
                                             {{ $rel->name }}
                                         </a>
 
@@ -700,9 +716,21 @@
 
     // Execute Add to Cart / Buy Now
     async function executeAddToCart(isBuyNow = false) {
+        if (!productData.hasVariations && !{{ $inStock ? 'true' : 'false' }}) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('This product is currently out of stock.', 'error');
+            }
+            return;
+        }
         if (productData.hasVariations && !selectedVariation) {
             if (typeof window.showToast === 'function') {
                 window.showToast('Please select your preferred options first.', 'error');
+            }
+            return;
+        }
+        if (productData.hasVariations && selectedVariation && !selectedVariation.in_stock) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Selected option is currently out of stock.', 'error');
             }
             return;
         }

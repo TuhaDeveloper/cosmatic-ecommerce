@@ -49,7 +49,9 @@ class AppServiceProvider extends ServiceProvider
         
         Schema::defaultStringLength(191);
         try {
-            $generalSettings = GeneralSetting::first() ?? new GeneralSetting([
+            $generalSettings = Cache::remember('general_settings', 3600, function () {
+                return GeneralSetting::first();
+            }) ?? new GeneralSetting([
                 'site_title' => 'Your Store',
                 'site_description' => 'Welcome to our online store. Find the best products at great prices.',
                 'site_keywords' => 'online store',
@@ -67,26 +69,30 @@ class AppServiceProvider extends ServiceProvider
         }
 
         try {
-            $additionalPages = AdditionalPage::where('is_active', 1)->select('id', 'title', 'slug', 'positioned_at')->get();
+            $additionalPages = Cache::remember('additional_pages_nav', 3600, function () {
+                return AdditionalPage::where('is_active', 1)->select('id', 'title', 'slug', 'positioned_at')->get();
+            });
         } catch (\Exception $e) {
             $additionalPages = collect();
         }
         
-        // Share categories globally for navigation menu
+        // Share categories globally for navigation menu (cached for 1 hour)
         try {
-            $navCategories = ProductServiceCategory::whereNull('parent_id')
-                ->where('status', 'active')
-                ->where('show_in_ecommerce', 1)
-                ->with(['children' => function($q) {
-                    $q->where('status', 'active')
-                      ->where('show_in_ecommerce', 1)
-                      ->with(['children' => function($q2) {
-                          $q2->where('status', 'active')->where('show_in_ecommerce', 1);
-                      }])
-                      ->orderBy('name');
-                }])
-                ->orderBy('name')
-                ->get();
+            $navCategories = Cache::remember('active_categories_with_children', 3600, function () {
+                return ProductServiceCategory::whereNull('parent_id')
+                    ->where('status', 'active')
+                    ->where('show_in_ecommerce', 1)
+                    ->with(['children' => function($q) {
+                        $q->where('status', 'active')
+                          ->where('show_in_ecommerce', 1)
+                          ->with(['children' => function($q2) {
+                              $q2->where('status', 'active')->where('show_in_ecommerce', 1);
+                          }])
+                          ->orderBy('name');
+                    }])
+                    ->orderBy('name')
+                    ->get();
+            });
         } catch (\Exception $e) {
             $navCategories = collect();
         }

@@ -13,23 +13,23 @@
             <div
                 class="group relative bg-white border border-stone-200/80 rounded-xl sm:rounded-sm overflow-hidden flex flex-col items-center text-center transition-all duration-300 hover:shadow-xl hover:border-[#a28e46]/40">
 
-                <!-- Full-Bleed Product Image Stage (Edge-to-Edge) -->
-                <div class="relative w-full aspect-[4/5] overflow-hidden bg-stone-100/50 group/img">
+                <!-- Uniform 1:1 Studio Product Image Stage -->
+                <div class="relative w-full aspect-square overflow-hidden bg-[#faf9f6] group/img">
                     <!-- Black NEW Tag -->
                     <span
-                        class="absolute top-2 left-2 bg-[#222222] text-white text-[10px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider z-10 shadow-xs">NEW</span>
+                        class="absolute top-2.5 left-2.5 bg-[#222222]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase tracking-wider z-10 shadow-xs">NEW</span>
 
                     <!-- Discount Tag -->
                     @if($discountPercent > 0)
                         <span
-                            class="absolute top-2 right-2 bg-[#222222] text-white text-[10px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider z-10 shadow-xs">-{{ $discountPercent }}%</span>
+                            class="absolute top-2.5 right-2.5 bg-[#a28e46] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase tracking-wider z-10 shadow-xs">-{{ $discountPercent }}%</span>
                     @endif
 
                     <!-- Product Image -->
-                    <a href="{{ route('product.details', $product->slug) }}" class="block w-full h-full">
+                    <a href="{{ route('product.details', $product->slug) }}" class="block w-full h-full p-2">
                         <img src="{{ $productImage }}"
-                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 block"
-                            alt="{{ $product->name }}" loading="lazy"
+                            class="w-full h-full object-contain text-transparent group-hover:scale-105 transition-transform duration-500 block"
+                            alt="{{ $product->name }}" loading="lazy" decoding="async"
                             onerror="this.onerror=null; this.src='/static/default-product.jpg';">
                     </a>
 
@@ -43,9 +43,9 @@
 
                     <!-- Desktop Hover Quick Add Bar -->
                     <div
-                        class="hidden md:flex absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/70 via-black/30 to-transparent translate-y-full group-hover/img:translate-y-0 transition-transform duration-300 items-center justify-center z-20">
+                        class="hidden md:flex absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/35 via-black/10 to-transparent translate-y-full group-hover/img:translate-y-0 transition-transform duration-300 items-center justify-center z-20">
                         <button type="button"
-                            class="w-full bg-[#a28e46] hover:bg-[#8e7b39] text-white font-bold text-[11px] uppercase tracking-wider py-2 px-3 rounded-none shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none"
+                            class="w-full bg-[#a28e46] hover:bg-[#8e7b39] text-white font-bold text-[11px] uppercase tracking-wider py-2 px-3 rounded-sm shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none"
                             onclick="event.stopPropagation(); handleQuickAddToCart({{ $product->id }}, {{ $product->has_variations ? 'true' : 'false' }}, '{{ $product->slug }}');">
                             <i class="fa-solid fa-cart-shopping text-[10px]"></i>
                             <span>ADD TO CART</span>
@@ -63,7 +63,7 @@
 
                     <!-- Title -->
                     <a href="{{ route('product.details', $product->slug) }}"
-                        class="font-serif text-xs md:text-sm font-bold text-stone-900 hover:text-[#a28e46] uppercase tracking-wider text-center block leading-tight line-clamp-1 no-underline transition-colors mb-1.5 w-full"
+                        class="font-sans text-[13px] md:text-sm font-semibold text-stone-800 hover:text-[#a28e46] tracking-normal text-center block leading-snug line-clamp-2 no-underline transition-colors mb-1.5 w-full min-h-[2.4rem]"
                         title="{{ $product->name }}">
                         {{ $product->name }}
                     </a>
@@ -83,7 +83,7 @@
     </div>
 
     <!-- AJAX Luxury Pagination Controls -->
-    @if(!isset($hidePagination))
+    @if(empty($hidePagination))
         <div class="pt-10 pb-4 flex justify-center items-center" id="pdPaginationWrapper">
             <nav class="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-sm border border-stone-200 shadow-sm"
                 aria-label="Pagination Navigation">

@@ -17,26 +17,30 @@ class PageController extends Controller
 {
     private function getSidebarCategories()
     {
-        return ProductServiceCategory::where('status', 'active')
-            ->where('show_in_ecommerce', 1)
-            ->whereNull('parent_id')
-            ->with([
-                'children' => function ($q) {
-                    $q->where('status', 'active')
-                        ->where('show_in_ecommerce', 1)
-                        ->with([
-                            'children' => function ($q2) {
-                                $q2->where('status', 'active')->where('show_in_ecommerce', 1);
-                            }
-                        ]);
-                }
-            ])
-            ->get();
+        return Cache::remember('active_categories_with_children', 3600, function () {
+            return ProductServiceCategory::where('status', 'active')
+                ->where('show_in_ecommerce', 1)
+                ->whereNull('parent_id')
+                ->with([
+                    'children' => function ($q) {
+                        $q->where('status', 'active')
+                            ->where('show_in_ecommerce', 1)
+                            ->with([
+                                'children' => function ($q2) {
+                                    $q2->where('status', 'active')->where('show_in_ecommerce', 1);
+                                }
+                            ])
+                            ->orderBy('name');
+                    }
+                ])
+                ->orderBy('name')
+                ->get();
+        });
     }
 
     private function getMaxProductPrice()
     {
-        return Cache::remember('max_product_price', 60, function () {
+        return Cache::remember('max_product_price', 3600, function () {
             return Product::published()->max('price') ?? 0;
         });
     }
@@ -67,23 +71,33 @@ class PageController extends Controller
     {
         $categories = $this->getSidebarCategories();
 
-        $featuredCategories = ProductServiceCategory::where('status', 'active')
-            ->where('show_in_ecommerce', 1)
-            ->whereNull('parent_id')
-            ->get();
+        $homeData = Cache::remember('home_page_data', 600, function () {
+            return [
+                'featuredCategories' => ProductServiceCategory::where('status', 'active')
+                    ->where('show_in_ecommerce', 1)
+                    ->whereNull('parent_id')
+                    ->get(),
+                'bestDeals' => Product::published()
+                    ->orderByRaw('CASE WHEN discount > 0 THEN 0 ELSE 1 END')
+                    ->orderBy('discount', 'desc')
+                    ->orderBy('id', 'desc')
+                    ->take(8)
+                    ->get(),
+                'banners' => Banner::active()->where('position', 'hero')->orderBy('id', 'desc')->get(),
+                'vlogs' => Vlog::where('is_active', 1)->orderBy('id', 'desc')->take(6)->get(),
+                'vlogBottomBanners' => Banner::active()->where('position', 'vlogs_bottom')->orderBy('id', 'desc')->get(),
+                'featureDeals' => Banner::active()->where('position', 'feature_deal')->orderBy('sort_order', 'asc')->orderBy('id', 'desc')->take(3)->get(),
+            ];
+        });
 
-        $bestDeals = Product::published()
-            ->orderByRaw('CASE WHEN discount > 0 THEN 0 ELSE 1 END')
-            ->orderBy('discount', 'desc')
-            ->orderBy('id', 'desc')
-            ->take(8)
-            ->get();
+        $featuredCategories = $homeData['featuredCategories'];
+        $bestDeals = $homeData['bestDeals'];
+        $banners = $homeData['banners'];
+        $vlogs = $homeData['vlogs'];
+        $vlogBottomBanners = $homeData['vlogBottomBanners'];
+        $featureDeals = $homeData['featureDeals'];
+
         $this->attachWishlistStatus($bestDeals);
-
-        $banners = Banner::active()->where('position', 'hero')->orderBy('id', 'desc')->get();
-        $vlogs = Vlog::where('is_active', 1)->orderBy('id', 'desc')->take(6)->get();
-        $vlogBottomBanners = Banner::active()->where('position', 'vlogs_bottom')->orderBy('id', 'desc')->get();
-        $featureDeals = Banner::active()->where('position', 'feature_deal')->orderBy('sort_order', 'asc')->orderBy('id', 'desc')->take(3)->get();
 
         $pageTitle = 'Home';
         return view('ecommerce.home', compact('categories', 'featuredCategories', 'bestDeals', 'banners', 'vlogs', 'vlogBottomBanners', 'featureDeals', 'pageTitle'));
@@ -113,7 +127,8 @@ class PageController extends Controller
 
     public function bestDeals(Request $request)
     {
-        $categories = $this->getSidebarCategories();
+        $isAjax = $request->ajax() || $request->get('infinite_scroll');
+
         $products = Product::published()
             ->with(['category', 'brand'])
             ->orderByRaw('CASE WHEN discount > 0 THEN 0 ELSE 1 END')
@@ -125,15 +140,8 @@ class PageController extends Controller
 
         $this->attachWishlistStatus($products);
 
-        $maxProductPrice = $this->getMaxProductPrice();
-        $priceMin = $request->get('price_min', 0);
-        $priceMax = $request->get('price_max', $maxProductPrice);
-        $selectedCategories = $request->get('categories', []);
-        $selectedRatings = $request->get('rating', []);
-        $selectedSort = $request->get('sort', '');
-
-        // Return JSON for AJAX requests
-        if ($request->ajax() || $request->get('infinite_scroll')) {
+        // Return JSON for AJAX requests without loading sidebar data
+        if ($isAjax) {
             $html = view('ecommerce.partials.best-deal-grid', [
                 'products' => $products,
                 'hidePagination' => false,
@@ -148,6 +156,14 @@ class PageController extends Controller
                 'count' => $products->count(),
             ]);
         }
+
+        $categories = $this->getSidebarCategories();
+        $maxProductPrice = $this->getMaxProductPrice();
+        $priceMin = $request->get('price_min', 0);
+        $priceMax = $request->get('price_max', $maxProductPrice);
+        $selectedCategories = $request->get('categories', []);
+        $selectedRatings = $request->get('rating', []);
+        $selectedSort = $request->get('sort', '');
 
         $pageTitle = 'Best Deals';
         return view('ecommerce.best-deal', compact('products', 'categories', 'pageTitle', 'priceMin', 'priceMax', 'maxProductPrice', 'selectedCategories', 'selectedRatings', 'selectedSort'));
@@ -245,18 +261,22 @@ class PageController extends Controller
 
     public function productDetails($slug)
     {
-        $product = Product::published()
-            ->with([
-                'category',
-                'brand',
-                'galleries',
-                'variations.stocks.warehouse',
-                'variations.combinations.attribute',
-                'variations.combinations.attributeValue',
-                'approvedReviews.user'
-            ])
-            ->where('slug', $slug)
-            ->firstOrFail();
+        $product = Cache::remember("product_details_{$slug}", 1800, function () use ($slug) {
+            return Product::published()
+                ->with([
+                    'category',
+                    'brand',
+                    'galleries',
+                    'branchStock',
+                    'warehouseStock',
+                    'variations.stocks.warehouse',
+                    'variations.combinations.attribute',
+                    'variations.combinations.attributeValue',
+                    'approvedReviews.user'
+                ])
+                ->where('slug', $slug)
+                ->firstOrFail();
+        });
 
         $userId = Auth::id();
         $product->is_wishlisted = $userId ? Wishlist::where('user_id', $userId)->where('product_id', $product->id)->exists() : false;
@@ -316,11 +336,14 @@ class PageController extends Controller
             }
         }
 
-        $relatedProducts = Product::published()
-            ->where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->take(8)
-            ->get();
+        $relatedProducts = Cache::remember("related_products_{$product->id}_{$product->category_id}", 1800, function () use ($product) {
+            return Product::published()
+                ->with(['category', 'brand'])
+                ->where('category_id', $product->category_id)
+                ->where('id', '!=', $product->id)
+                ->take(8)
+                ->get();
+        });
         $this->attachWishlistStatus($relatedProducts);
 
         $pageTitle = $product->name;
@@ -356,13 +379,7 @@ class PageController extends Controller
 
     public function products(Request $request)
     {
-        $categories = $this->getSidebarCategories();
-        $brands = \App\Models\Brand::withCount([
-            'products' => function ($q) {
-                $q->published();
-            }
-        ])->having('products_count', '>', 0)->get();
-
+        $isAjax = $request->ajax();
         $query = Product::published()->with(['category', 'brand']);
 
         // Get current filter values
@@ -443,7 +460,7 @@ class PageController extends Controller
         $products = $query->paginate(12)->withPath('/products')->withQueryString();
         $this->attachWishlistStatus($products);
 
-        if ($request->ajax()) {
+        if ($isAjax) {
             return response()->json([
                 'success' => true,
                 'html' => view('ecommerce.partials.product-grid', ['products' => $products, 'hidePagination' => false])->render(),
@@ -456,6 +473,15 @@ class PageController extends Controller
             ]);
         }
 
+        $categories = $this->getSidebarCategories();
+        $brands = Cache::remember('active_brands_with_counts', 3600, function () {
+            return \App\Models\Brand::withCount([
+                'products' => function ($q) {
+                    $q->published();
+                }
+            ])->having('products_count', '>', 0)->get();
+        });
+
         $pageTitle = 'Products';
         return view('ecommerce.products', compact('products', 'categories', 'brands', 'priceMin', 'priceMax', 'maxProductPrice', 'selectedCategories', 'selectedBrands', 'selectedInStock', 'selectedRatings', 'selectedSort', 'pageTitle'));
     }
@@ -464,8 +490,14 @@ class PageController extends Controller
     {
         $q = trim($request->query('search') ?? $request->query('q') ?? $request->query('query') ?? '');
         $categories = $this->getSidebarCategories();
-        $brands = \App\Models\Brand::all();
-        $query = Product::published();
+        $brands = Cache::remember('active_brands_with_counts', 3600, function () {
+            return \App\Models\Brand::withCount([
+                'products' => function ($q) {
+                    $q->published();
+                }
+            ])->having('products_count', '>', 0)->get();
+        });
+        $query = Product::published()->with(['category', 'brand']);
 
         if (!empty($q)) {
             $query->where(function($b) use ($q) {

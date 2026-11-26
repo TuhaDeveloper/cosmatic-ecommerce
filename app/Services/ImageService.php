@@ -18,7 +18,9 @@ class ImageService
      * @param int|null $maxWidth Maximum width (null to skip width scale down)
      * @param int|null $maxHeight Maximum height (null to skip height scale down)
      * @param int $quality Quality factor for saving (1-100)
-     * @return string Relative path to public_path() for database storage (e.g., 'uploads/products/xyz.jpg')
+     * @param bool $cropSquare Whether to center-crop to a 1:1 square
+     * @param bool $convertToWebp Whether to convert raster images to WebP when supported
+     * @return string Relative path to public_path() for database storage (e.g., 'uploads/products/xyz.webp')
      */
     public static function compressAndSave(
         UploadedFile $file,
@@ -27,7 +29,8 @@ class ImageService
         ?int $maxWidth = 1200,
         ?int $maxHeight = 1200,
         int $quality = 80,
-        bool $cropSquare = false
+        bool $cropSquare = false,
+        bool $convertToWebp = true
     ): string {
         // Normalize directory path to not have leading/trailing slashes
         $directory = trim($directory, '/');
@@ -39,12 +42,24 @@ class ImageService
         }
 
         // Generate filename if not provided
+        $extension = strtolower($file->getClientOriginalExtension());
         if (!$filename) {
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $extension;
         }
 
-        $fullPath = $absoluteDir . '/' . $filename;
         $relativePath = $directory . '/' . $filename;
+
+        // Skip raster compression for vector, icon, and animated GIF formats
+        if (in_array($extension, ['svg', 'ico', 'gif'], true)) {
+            $file->move($absoluteDir, $filename);
+            return $relativePath;
+        }
+
+        $useWebp = $convertToWebp && function_exists('imagewebp');
+        $targetFilename = $useWebp
+            ? pathinfo($filename, PATHINFO_FILENAME) . '.webp'
+            : $filename;
+        $fullPath = $absoluteDir . '/' . $targetFilename;
 
         try {
             // Read image via Intervention Image
@@ -59,8 +74,13 @@ class ImageService
                 $img->scaleDown(width: $maxWidth, height: $maxHeight);
             }
 
-            // Save using detected extension and specified quality
-            $img->save($fullPath, quality: $quality);
+            if ($useWebp) {
+                $img->toWebp($quality)->save($fullPath);
+            } else {
+                $img->save($fullPath, quality: $quality);
+            }
+
+            return $directory . '/' . $targetFilename;
         } catch (\Throwable $e) {
             // Log fallback warning and move original raw file directly
             Log::warning('Image compression failed: ' . $e->getMessage() . '. Falling back to raw file move.', [
@@ -69,8 +89,7 @@ class ImageService
             ]);
 
             $file->move($absoluteDir, $filename);
+            return $relativePath;
         }
-
-        return $relativePath;
     }
 }

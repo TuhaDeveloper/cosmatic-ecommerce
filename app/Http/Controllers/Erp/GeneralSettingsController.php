@@ -72,13 +72,16 @@ class GeneralSettingsController extends Controller
             if ($settings->site_logo && file_exists(public_path($settings->site_logo))) {
                 @unlink(public_path($settings->site_logo));
             }
-            if (!file_exists(public_path('uploads/settings'))) {
-                mkdir(public_path('uploads/settings'), 0777, true);
-            }
             $logoFile = $request->file('site_logo');
             $logoName = uniqid('logo_') . '.' . $logoFile->getClientOriginalExtension();
-            $logoFile->move(public_path('uploads/settings'), $logoName);
-            $validated['site_logo'] = 'uploads/settings/' . $logoName;
+            $validated['site_logo'] = \App\Services\ImageService::compressAndSave(
+                $logoFile,
+                'uploads/settings',
+                $logoName,
+                maxWidth: 800,
+                maxHeight: 800,
+                quality: 85
+            );
         }
 
         // Handle favicon upload
@@ -86,13 +89,16 @@ class GeneralSettingsController extends Controller
             if ($settings->site_favicon && file_exists(public_path($settings->site_favicon))) {
                 @unlink(public_path($settings->site_favicon));
             }
-            if (!file_exists(public_path('uploads/settings'))) {
-                mkdir(public_path('uploads/settings'), 0777, true);
-            }
             $faviconFile = $request->file('site_favicon');
             $faviconName = uniqid('favicon_') . '.' . $faviconFile->getClientOriginalExtension();
-            $faviconFile->move(public_path('uploads/settings'), $faviconName);
-            $validated['site_favicon'] = 'uploads/settings/' . $faviconName;
+            $validated['site_favicon'] = \App\Services\ImageService::compressAndSave(
+                $faviconFile,
+                'uploads/settings',
+                $faviconName,
+                maxWidth: 256,
+                maxHeight: 256,
+                quality: 85
+            );
         }
 
         // Handle support image upload
@@ -100,13 +106,16 @@ class GeneralSettingsController extends Controller
             if ($settings->support_image && file_exists(public_path($settings->support_image))) {
                 @unlink(public_path($settings->support_image));
             }
-            if (!file_exists(public_path('uploads/settings'))) {
-                mkdir(public_path('uploads/settings'), 0777, true);
-            }
             $supportImageFile = $request->file('support_image');
             $supportImageName = uniqid('support_') . '.' . $supportImageFile->getClientOriginalExtension();
-            $supportImageFile->move(public_path('uploads/settings'), $supportImageName);
-            $validated['support_image'] = 'uploads/settings/' . $supportImageName;
+            $validated['support_image'] = \App\Services\ImageService::compressAndSave(
+                $supportImageFile,
+                'uploads/settings',
+                $supportImageName,
+                maxWidth: 1200,
+                maxHeight: 1200,
+                quality: 80
+            );
         }
 
         // Ensure social media URLs have proper protocol

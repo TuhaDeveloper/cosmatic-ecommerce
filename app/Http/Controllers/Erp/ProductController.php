@@ -735,28 +735,28 @@ class ProductController extends Controller
             $branchStocks = collect(array_values($branchStocksData));
             $warehouseStocks = collect(array_values($warehouseStocksData));
         } else {
-            // Product doesn't have variations - use direct product stocks
-            $branchStockQuery = $product->branchStock();
+            // Product doesn't have variations - use direct product stocks (only active/existing branches & warehouses)
+            $branchStockQuery = $product->branchStock()->whereHas('branch')->with('branch');
             if ($restrictedBranchId) {
                 $branchStockQuery->where('branch_id', $restrictedBranchId);
             }
             
             $branchStocks = $branchStockQuery->get()->map(function($stock) {
                 return [
-                    'branch_name' => $stock->branch->name ?? 'Unknown Branch',
+                    'branch_name' => $stock->branch->name,
                     'quantity' => $stock->quantity,
                     'updated_at' => $stock->last_updated_at ?? $stock->updated_at
                 ];
             });
             
-            $warehouseStockQuery = $product->warehouseStock();
+            $warehouseStockQuery = $product->warehouseStock()->whereHas('warehouse')->with('warehouse');
             if ($restrictedBranchId) {
                 $warehouseStockQuery->whereRaw('1=0'); // Restricted branches usually don't see warehouse stock
             }
             
             $warehouseStocks = $warehouseStockQuery->get()->map(function($stock) {
                 return [
-                    'warehouse_name' => $stock->warehouse->name ?? 'Unknown Warehouse',
+                    'warehouse_name' => $stock->warehouse->name,
                     'quantity' => $stock->quantity,
                     'updated_at' => $stock->last_updated_at ?? $stock->updated_at
                 ];

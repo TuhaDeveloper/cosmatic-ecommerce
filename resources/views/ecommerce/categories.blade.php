@@ -38,11 +38,11 @@
                 <div class="group relative bg-white border border-stone-200/80 rounded-sm overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-300 hover:border-[#a28e46]/50">
                     
                     <!-- Top Visual Image Stage -->
-                    <a href="{{ route('product.archive') }}?categories[]={{ $category->slug }}" class="block relative w-full aspect-[4/4] overflow-hidden bg-stone-100 group/img">
+                    <a href="{{ route('product.archive') }}?categories[]={{ $category->slug }}" class="block relative w-full aspect-[4/4] overflow-hidden bg-[#efe8dc] group/img">
                         <img src="{{ $catImage }}" 
                              alt="{{ $category->name }}" 
-                             class="w-full h-full object-cover group-hover/img:scale-108 transition-transform duration-700 block"
-                             loading="lazy"
+                             class="w-full h-full object-cover text-transparent group-hover/img:scale-108 transition-transform duration-700 block"
+                             decoding="async"
                              onerror="this.onerror=null; this.src='/static/default-product.jpg';">
                         
                         <!-- Overlay Gradient on Hover -->

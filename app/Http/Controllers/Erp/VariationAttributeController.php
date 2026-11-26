@@ -78,10 +78,13 @@ class VariationAttributeController extends Controller
 
             // Handle image upload for attribute value
             if (isset($valueData['image']) && $valueData['image']) {
-                $image = $valueData['image'];
-                $imageName = time() . '_attr_' . $attribute->id . '_' . $index . '_' . $image->getClientOriginalName();
-                $image->move(public_path('uploads/attributes'), $imageName);
-                $value['image'] = 'uploads/attributes/' . $imageName;
+                $value['image'] = \App\Services\ImageService::compressAndSave(
+                    $valueData['image'],
+                    'uploads/attributes',
+                    maxWidth: 600,
+                    maxHeight: 600,
+                    quality: 80
+                );
             }
 
             VariationAttributeValue::create($value);
@@ -172,10 +175,13 @@ class VariationAttributeController extends Controller
                     }
                 }
                 
-                $image = $valueData['image'];
-                $imageName = time() . '_attr_' . $attribute->id . '_' . $index . '_' . $image->getClientOriginalName();
-                $image->move(public_path('uploads/attributes'), $imageName);
-                $value['image'] = 'uploads/attributes/' . $imageName;
+                $value['image'] = \App\Services\ImageService::compressAndSave(
+                    $valueData['image'],
+                    'uploads/attributes',
+                    maxWidth: 600,
+                    maxHeight: 600,
+                    quality: 80
+                );
             }
 
             if ($valueId && $existingValues->has($valueId)) {

@@ -401,17 +401,17 @@ function renderHarosaProductCard(product) {
         return `
         <li class="splide__slide">
             <div class="group relative bg-white border border-stone-200/80 rounded-xl sm:rounded-sm overflow-hidden flex flex-col items-center text-center transition-all duration-300 hover:shadow-lg hover:border-[#a28e46]/40 h-full" data-href="/product/${product.slug}">
-                <!-- Full-Bleed Product Image Stage (Edge-to-Edge) -->
-                <div class="relative w-full aspect-[4/5] overflow-hidden bg-stone-100/50 group/img">
+                <!-- Uniform 1:1 Studio Product Image Stage -->
+                <div class="relative w-full aspect-square overflow-hidden bg-[#faf9f6] group/img">
                     <!-- Black NEW Tag (top-left) -->
-                    <span class="absolute top-2 left-2 bg-[#222222] text-white text-[10px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider z-10 shadow-xs">NEW</span>
+                    <span class="absolute top-2.5 left-2.5 bg-[#222222]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase tracking-wider z-10 shadow-xs">NEW</span>
                     
                     <!-- Black Discount Tag (top-right) -->
-                    ${discountPercent > 0 ? `<span class="absolute top-2 right-2 bg-[#222222] text-white text-[10px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider z-10 shadow-xs">-${discountPercent}%</span>` : ''}
+                    ${discountPercent > 0 ? `<span class="absolute top-2.5 right-2.5 bg-[#a28e46] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase tracking-wider z-10 shadow-xs">-${discountPercent}%</span>` : ''}
                     
                     <!-- Main Product Image -->
-                    <a href="/product/${product.slug}" class="block w-full h-full">
-                        <img src="${image}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 block" alt="${product.name}" loading="lazy" onerror="this.onerror=null; this.src='/static/default-product.jpg';">
+                    <a href="/product/${product.slug}" class="block w-full h-full p-2">
+                        <img src="${image}" class="w-full h-full object-contain text-transparent group-hover:scale-105 transition-transform duration-500 block" alt="${product.name}" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='/static/default-product.jpg';">
                     </a>
 
                     <!-- Mobile Quick 1-Tap Add Button (Always visible on mobile/touch screens) -->
@@ -423,9 +423,9 @@ function renderHarosaProductCard(product) {
                     </button>
 
                     <!-- Desktop Hover Quick Add To Cart Button (Slides up on desktop hover) -->
-                    <div class="hidden md:flex absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/70 via-black/30 to-transparent translate-y-full group-hover/img:translate-y-0 transition-transform duration-300 items-center justify-center z-20">
+                    <div class="hidden md:flex absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/35 via-black/10 to-transparent translate-y-full group-hover/img:translate-y-0 transition-transform duration-300 items-center justify-center z-20">
                         <button type="button" 
-                                class="w-full bg-[#a28e46] hover:bg-[#8e7b39] text-white font-bold text-[11px] uppercase tracking-wider py-2 px-3 rounded-none shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none"
+                                class="w-full bg-[#a28e46] hover:bg-[#8e7b39] text-white font-bold text-[11px] uppercase tracking-wider py-2 px-3 rounded-sm shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none"
                                 onclick="event.stopPropagation(); handleQuickAddToCart(${product.id}, ${hasVariations ? 'true' : 'false'}, '${product.slug}');">
                             <i class="fa-solid fa-cart-shopping text-[10px]"></i>
                             <span>ADD TO CART</span>
@@ -440,8 +440,8 @@ function renderHarosaProductCard(product) {
                         <span class="truncate max-w-[160px]">${categoryName}</span>
                     </div>
                     
-                    <!-- Serif Title -->
-                    <a href="/product/${product.slug}" class="font-serif text-xs md:text-sm font-bold text-gray-900 hover:text-[#a28e46] uppercase tracking-wider text-center block leading-tight line-clamp-1 no-underline transition-colors mb-1.5 w-full" title="${product.name}">
+                    <!-- Product Title -->
+                    <a href="/product/${product.slug}" class="font-sans text-[13px] md:text-sm font-semibold text-stone-800 hover:text-[#a28e46] tracking-normal text-center block leading-snug line-clamp-2 no-underline transition-colors mb-1.5 w-full min-h-[2.4rem]" title="${product.name}">
                         ${product.name}
                     </a>
                     
